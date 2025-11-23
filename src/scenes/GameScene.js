@@ -37,6 +37,12 @@ export default class GameScene extends Phaser.Scene {
     this.maxCombo = 0
     this.comboMultiplier = 1.0
 
+    // 🍯 HONEY POINTS: Idle timer tracking (only count active gameplay)
+    this.lastInputTime = 0 // Timestamp of last player input
+    this.activePlayTime = 0 // Accumulated active play time in milliseconds
+    this.isTimerActive = false // Whether timer is currently running
+    this.idleTimeoutMs = 5000 // 5 seconds of inactivity pauses timer
+
     // Create fixed tileSprite background
     this.createTileBackground()
 
@@ -137,6 +143,9 @@ export default class GameScene extends Phaser.Scene {
     this.lastTouchDirection = null // Track previous frame's touch direction
     
     this.input.on('pointerdown', (pointer) => {
+      // 🍯 HONEY POINTS: Record player input
+      this.recordPlayerInput()
+
       // 💎 COCAINE BEAR: Check if clicking jetpack button - use SCREEN coords only!
       // Jetpack button has setScrollFactor(0) so it's in screen space, not world space
       if (this.jetpackButton && this.jetpackButton.visible) {
@@ -164,6 +173,9 @@ export default class GameScene extends Phaser.Scene {
     this.input.on('pointermove', (pointer) => {
       // Only update direction if this is the movement pointer
       if (pointer.isDown && pointer.id === this.movePointerId) {
+        // 🍯 HONEY POINTS: Record player input
+        this.recordPlayerInput()
+
         const screenCenterX = screenSize.width.value / 2
         if (pointer.x < screenCenterX) {
           this.touchDirection = 'left'
@@ -297,8 +309,25 @@ export default class GameScene extends Phaser.Scene {
   startGame() {
     this.gameStarted = true
     this.gameStartTime = this.time.now // Track start time for honey points
+
+    // 🍯 HONEY POINTS: Initialize idle timer
+    this.lastInputTime = this.time.now
+    this.activePlayTime = 0
+    this.isTimerActive = true
+
     // Give player initial upward velocity
     this.player.jump()
+  }
+
+  // 🍯 HONEY POINTS: Track player input for idle detection
+  recordPlayerInput() {
+    if (!this.gameStarted || this.gameOver) return
+
+    this.lastInputTime = this.time.now
+    if (!this.isTimerActive) {
+      this.isTimerActive = true
+      console.log('🍯 Timer resumed - player is active')
+    }
   }
 
   update() {
@@ -306,6 +335,20 @@ export default class GameScene extends Phaser.Scene {
 
     // Update difficulty manager
     this.difficulty.update()
+
+    // 🍯 HONEY POINTS: Track active gameplay time with idle detection
+    const timeSinceLastInput = this.time.now - this.lastInputTime
+
+    // Check if player has been idle for more than 5 seconds
+    if (timeSinceLastInput > this.idleTimeoutMs && this.isTimerActive) {
+      this.isTimerActive = false
+      console.log('🍯 Timer paused - player idle for 5 seconds')
+    }
+
+    // Accumulate active play time if timer is active
+    if (this.isTimerActive) {
+      this.activePlayTime += this.game.loop.delta
+    }
 
     // Apply mobile touch controls
     // If touch is active, override keyboard controls
@@ -324,7 +367,13 @@ export default class GameScene extends Phaser.Scene {
       this.lastTouchDirection = null
     }
     // Otherwise, keyboard controls work naturally
-    
+
+    // 🍯 HONEY POINTS: Record input if player is using keyboard
+    if (this.cursors.left.isDown || this.cursors.right.isDown ||
+        this.cursors.up.isDown || this.cursors.space.isDown) {
+      this.recordPlayerInput()
+    }
+
     // Handle jetpack button (mobile button OR up arrow key)
     if (this.jetpackButtonPressed || this.cursors.up.isDown) {
       this.cursors.space.isDown = true

@@ -539,11 +539,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.scene.sound.add("game_over", { volume: 0.3 }).play()
 
     // Award honey points using game-points-helper (shows popup)
-    if (window.awardGamePoints && this.scene.gameStartTime) {
-      const gameEndTime = this.scene.time.now
-      const durationMs = gameEndTime - this.scene.gameStartTime
+    // 🍯 HONEY POINTS: Use activePlayTime (only counts active gameplay, not idle time)
+    if (window.awardGamePoints && this.scene.activePlayTime) {
+      const durationMs = this.scene.activePlayTime // Already accumulated in GameScene
       const minutesPlayed = durationMs / 60000 // Convert ms to minutes
-      console.log(`🍯 Game duration: ${minutesPlayed.toFixed(2)} minutes`)
+      console.log(`🍯 Active play time: ${minutesPlayed.toFixed(2)} minutes (idle time excluded)`)
       window.awardGamePoints('bear-jumpventure', minutesPlayed)
     }
 
