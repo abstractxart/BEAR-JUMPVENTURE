@@ -31,7 +31,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     
     // Invincibility grace period at game start
     this.isInvincible = true
-    this.gracePeriodDuration = 1500 // 1.5 seconds of invincibility at start
+    this.gracePeriodDuration = 8500 // 8.5 seconds - matches enemy grace period + buffer
     
     // Visual blink effect during invincibility
     this.invincibilityBlink = scene.tweens.add({

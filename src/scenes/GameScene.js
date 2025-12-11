@@ -52,6 +52,7 @@ export default class GameScene extends Phaser.Scene {
     this.coins = this.add.group()
     this.rocketBoosters = this.add.group()
     this.jesterHats = this.add.group() // F) Jester hat powerups
+    this.allFireballs = this.add.group() // Global group for all Gary fireballs
 
     // Create player
     this.player = new Player(this, screenSize.width.value / 2, screenSize.height.value - 100)
@@ -146,8 +147,7 @@ export default class GameScene extends Phaser.Scene {
       // 🍯 HONEY POINTS: Record player input
       this.recordPlayerInput()
 
-      // 💎 COCAINE BEAR: Check if clicking jetpack button - use SCREEN coords only!
-      // Jetpack button has setScrollFactor(0) so it's in screen space, not world space
+      // Check if clicking jetpack button - use SCREEN coords (button has setScrollFactor(0))
       if (this.jetpackButton && this.jetpackButton.visible) {
         const buttonBounds = this.jetpackButton.getBounds()
         // Use pointer.x/y directly without camera scroll since button is setScrollFactor(0)
@@ -266,8 +266,14 @@ export default class GameScene extends Phaser.Scene {
       }
     })
     
-    // 💎 COCAINE BEAR: BUG FIX - Setup fireball collision once per Gary, not every frame!
-    // This will be handled in the update loop by checking all Gary enemies
+    // Player-fireball collision (from Gary enemy) - using global fireballs group
+    this.physics.add.overlap(this.player, this.allFireballs, (player, fireball) => {
+      if (!player.isInvincible && !this.gameOver) {
+        this.gameOver = true
+        player.die()
+        fireball.destroy()
+      }
+    })
 
     // Player-coin collision
     this.physics.add.overlap(this.player, this.coins, (player, coin) => {
@@ -304,6 +310,17 @@ export default class GameScene extends Phaser.Scene {
 
     // Doge-platform collision - keep Doge on platforms
     this.physics.add.collider(this.enemies, this.platforms)
+  }
+
+  // 🍯 HONEY POINTS: Track player input for idle detection
+  recordPlayerInput() {
+    if (!this.gameStarted || this.gameOver) return
+
+    this.lastInputTime = this.time.now
+    if (!this.isTimerActive) {
+      this.isTimerActive = true
+      console.log('🍯 Timer resumed - player is active')
+    }
   }
 
   startGame() {

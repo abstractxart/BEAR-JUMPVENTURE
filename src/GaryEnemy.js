@@ -33,7 +33,7 @@ export class GaryEnemy extends Phaser.Physics.Arcade.Sprite {
     
     // Shooting properties
     this.shootCooldown = 2000 // Shoot every 2 seconds
-    this.lastShootTime = 0
+    this.lastShootTime = scene.time.now // Can't shoot immediately - must wait 2 seconds after spawn
     this.fireballs = scene.add.group({
       classType: Fireball,
       runChildUpdate: true
@@ -84,6 +84,11 @@ export class GaryEnemy extends Phaser.Physics.Arcade.Sprite {
     // Create fireball
     const fireball = new Fireball(this.scene, this.x, this.y, velocityX, velocityY)
     this.fireballs.add(fireball)
+
+    // Also add to global fireballs group for collision detection
+    if (this.scene.allFireballs) {
+      this.scene.allFireballs.add(fireball)
+    }
   }
   
   takeDamage() {
