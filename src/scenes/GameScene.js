@@ -52,6 +52,7 @@ export default class GameScene extends Phaser.Scene {
     this.coins = this.add.group()
     this.rocketBoosters = this.add.group()
     this.jesterHats = this.add.group() // F) Jester hat powerups
+    this.allFireballs = this.add.group() // Global group for all Gary fireballs
 
     // Create player
     this.player = new Player(this, screenSize.width.value / 2, screenSize.height.value - 100)
@@ -261,17 +262,12 @@ export default class GameScene extends Phaser.Scene {
       }
     })
     
-    // Player-fireball collision (from Gary enemy)
-    this.physics.add.overlap(this.player, this.enemies, (player, enemy) => {
-      if (enemy instanceof GaryEnemy) {
-        // Check collision with Gary's fireballs
-        this.physics.add.overlap(player, enemy.fireballs, (player, fireball) => {
-          if (!player.isInvincible && !this.gameOver) {
-            this.gameOver = true
-            player.die()
-            fireball.destroy()
-          }
-        })
+    // Player-fireball collision (from Gary enemy) - using global fireballs group
+    this.physics.add.overlap(this.player, this.allFireballs, (player, fireball) => {
+      if (!player.isInvincible && !this.gameOver) {
+        this.gameOver = true
+        player.die()
+        fireball.destroy()
       }
     })
 
